@@ -1,0 +1,481 @@
+<!DOCTYPE html>
+<html lang="uz">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Operator Paneli - AgroDron</title>
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css">
+    <link rel="stylesheet" href="css/style.css">
+    <style>
+        .operator-navbar {
+            background: linear-gradient(90deg, #0d6efd, #0dcaf0);
+            box-shadow: 0 4px 10px rgba(0,0,0,0.1);
+        }
+        .task-card {
+            border: none;
+            border-radius: 15px;
+            background: white;
+            box-shadow: 0 5px 15px rgba(0,0,0,0.05);
+            transition: transform 0.3s;
+            overflow: hidden;
+        }
+        .task-card:hover {
+            transform: translateY(-5px);
+        }
+        .task-header {
+            background: #f8f9fa;
+            padding: 15px;
+            border-bottom: 1px solid #eee;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+        .task-body {
+            padding: 20px;
+        }
+        .drone-console {
+            background: #1a1a1a;
+            color: #00ff00;
+            font-family: 'Courier New', Courier, monospace;
+            border-radius: 10px;
+            padding: 20px;
+            box-shadow: 0 0 20px rgba(0, 255, 0, 0.2);
+            border: 1px solid #333;
+        }
+        .console-log p {
+            margin: 5px 0;
+            opacity: 0;
+            animation: fadeIn 0.5s forwards;
+        }
+        @keyframes fadeIn { to { opacity: 1; } }
+        .status-badge {
+            padding: 5px 12px;
+            border-radius: 20px;
+            font-size: 0.8rem;
+            font-weight: bold;
+        }
+        .animate-pulse {
+            animation: pulse 2s infinite;
+        }
+        @keyframes pulse {
+            0% { opacity: 1; }
+            50% { opacity: 0.5; }
+            100% { opacity: 1; }
+        }
+    </style>
+    <script>
+        const user = JSON.parse(localStorage.getItem('user'));
+        if (!user || user.role !== 'operator') window.location.href = 'login.html';
+    </script>
+</head>
+<body class="bg-light">
+
+<nav class="navbar navbar-dark operator-navbar mb-5">
+    <div class="container">
+        <span class="navbar-brand mb-0 h1 fw-bold"><i class="fas fa-gamepad me-2"></i> Operator Paneli</span>
+        <div class="d-flex align-items-center text-white">
+            <div class="me-3 text-end d-none d-md-block">
+                <div class="fw-bold" id="user-name"></div>
+                <small class="text-white-50">Professional Pilot</small>
+            </div>
+            <button onclick="logout()" class="btn btn-light btn-sm rounded-pill px-3 text-primary fw-bold">Chiqish</button>
+        </div>
+    </div>
+</nav>
+
+<main class="container">
+
+    <!-- Mission Monitor Panel (New) -->
+    <div id="mission-monitor" class="row justify-content-center mb-5" style="display: none;">
+        <div class="col-lg-8">
+            <div class="card border-0 shadow-lg">
+                <div class="card-header bg-primary text-white">
+                    <h5 class="mb-0"><i class="fas fa-plane-departure me-2"></i> Missiya Jarayoni</h5>
+                </div>
+                <div class="card-body text-center p-5">
+                    <h3 class="mb-3">Dron manzilga uchmoqda...</h3>
+                    <div class="progress mb-3" style="height: 25px;">
+                        <div id="mission-progress" class="progress-bar progress-bar-striped progress-bar-animated bg-success" role="progressbar" style="width: 0%">0%</div>
+                    </div>
+                    <p class="text-muted">Masofa: <span id="distance-display" class="fw-bold text-dark">---</span> metr</p>
+                    <div class="alert alert-info mt-3">
+                        <i class="fas fa-info-circle me-2"></i> Dron simulyatorini ishga tushiring va uning harakatlanishini kuting.
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Drone Control Panel -->
+    <div id="drone-control" class="row justify-content-center mb-5" style="display: none;">
+        <div class="col-lg-8">
+            <div class="card border-0 shadow-lg">
+                <div class="card-header bg-dark text-white d-flex justify-content-between align-items-center py-3">
+                    <h5 class="mb-0"><i class="fas fa-satellite-dish me-2"></i> Dron Boshqaruv Markazi</h5>
+                    <span class="badge bg-danger animate-pulse">LIVE</span>
+                </div>
+                <div class="card-body bg-dark p-0">
+                    <div class="drone-console" style="height: 350px; overflow-y: auto; border-radius: 0;">
+                        <div class="d-flex justify-content-between border-bottom border-secondary pb-2 mb-3 text-white-50">
+                            <span>DRON: <span id="active-drone-name" class="text-info">---</span></span>
+                            <span>AI MODULE: <span id="ai-status-indicator" class="text-secondary">WAITING</span></span>
+                            <span>MODE: AUTO</span>
+                        </div>
+                        <div id="ai-analysis-log" class="console-log">
+                            <!-- Logs will appear here -->
+                        </div>
+                    </div>
+                </div>
+                <div class="card-footer bg-dark border-top border-secondary p-3">
+                    <button id="complete-btn" onclick="completeTask()" class="btn btn-success w-100 btn-lg fw-bold" disabled>
+                        <i class="fas fa-check-circle me-2"></i> Tahlilni yakunlash va Hisobot yuborish
+                    </button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <div id="tasks-container">
+        <div class="d-flex justify-content-between align-items-center mb-4">
+            <h2 class="fw-bold text-dark">Mening Vazifalarim</h2>
+            <span class="badge bg-primary rounded-pill px-3 py-2" id="task-count">0 ta vazifa</span>
+        </div>
+
+        <div id="tasks-list" class="row g-4">
+            <!-- Tasks loaded here -->
+        </div>
+    </div>
+</main>
+
+<!-- Select Drone Modal -->
+<div class="modal fade" id="selectDroneModal" tabindex="-1">
+    <div class="modal-dialog modal-dialog-centered">
+        <div class="modal-content">
+            <div class="modal-header bg-primary text-white">
+                <h5 class="modal-title">Dronni Tanlang</h5>
+                <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal"></button>
+            </div>
+            <div class="modal-body">
+                <p>Ushbu vazifani bajarish uchun qaysi dronni ishlatmoqchisiz?</p>
+                <select id="drone-selector" class="form-select mb-3">
+                    <!-- JS fills this -->
+                </select>
+                <div id="drone-error" class="alert alert-danger d-none"></div>
+            </div>
+            <div class="modal-footer">
+                <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Bekor qilish</button>
+                <button type="button" class="btn btn-primary" onclick="confirmDroneSelection()">Ulash va Boshlash</button>
+            </div>
+        </div>
+    </div>
+</div>
+
+<script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/js/bootstrap.bundle.min.js"></script>
+<script>
+    document.getElementById('user-name').innerText = user.fullname;
+    const API_URL = 'http://127.0.0.1:5000/api';
+    var currentOrderId = null;
+    var currentOrderService = null;
+    var analysisResult = null;
+    var availableDrones = [];
+    var activeDroneId = null;
+    var missionInterval = null;
+    var targetCoordinates = null; // Buyurtma koordinatalari
+
+    function logout() {
+        localStorage.removeItem('user');
+        window.location.href = 'login.html';
+    }
+
+    function loadTasks() {
+        fetch(`${API_URL}/orders`)
+            .then(response => response.json())
+            .then(orders => {
+                var container = document.getElementById('tasks-list');
+                container.innerHTML = '';
+
+                var assignedOrders = orders.filter(o => o.status === 'assigned' || o.status === 'arrived');
+                document.getElementById('task-count').innerText = assignedOrders.length + " ta vazifa";
+
+                if(assignedOrders.length === 0) {
+                    container.innerHTML = `
+                        <div class="col-12 text-center py-5">
+                            <div class="text-muted mb-3"><i class="fas fa-clipboard-check fa-4x"></i></div>
+                            <h4>Hozircha vazifalar yo'q</h4>
+                            <p class="text-muted">Yangi buyurtmalar kelishini kuting.</p>
+                        </div>
+                    `;
+                    return;
+                }
+
+                assignedOrders.forEach(function(order) {
+                    var actionBtn = '';
+                    var statusBadge = '';
+
+                    if(order.status === 'assigned') {
+                        statusBadge = '<span class="status-badge bg-warning text-dark">Kutilmoqda</span>';
+                        // Missiyani boshlash uchun ham dron tanlash kerak
+                        actionBtn = `<button onclick="openDroneSelectModal(${order.id}, '${order.service}', 'mission')" class="btn btn-primary w-100 rounded-pill"><i class="fas fa-plane-departure me-2"></i> Missiyani boshlash</button>`;
+                    } else if(order.status === 'arrived') {
+                        statusBadge = '<span class="status-badge bg-info text-white">Yetib bordi</span>';
+                        actionBtn = `<button onclick="openDroneSelectModal(${order.id}, '${order.service}', 'connect')" class="btn btn-danger w-100 rounded-pill"><i class="fas fa-wifi me-2"></i> Dronni ulash</button>`;
+                    }
+
+                    var div = document.createElement('div');
+                    div.className = 'col-md-6 col-lg-4';
+                    div.innerHTML = `
+                        <div class="task-card h-100">
+                            <div class="task-header">
+                                <span class="fw-bold text-secondary">#${order.id}</span>
+                                ${statusBadge}
+                            </div>
+                            <div class="task-body">
+                                <h5 class="card-title mb-3">${order.service}</h5>
+                                <div class="mb-3">
+                                    <div class="d-flex align-items-center text-muted mb-2">
+                                        <i class="fas fa-user me-2" style="width: 20px"></i> ${order.fullname}
+                                    </div>
+                                    <div class="d-flex align-items-center text-muted mb-2">
+                                        <i class="fas fa-phone me-2" style="width: 20px"></i> ${order.phone}
+                                    </div>
+                                    <div class="d-flex align-items-center text-muted">
+                                        <i class="fas fa-ruler-combined me-2" style="width: 20px"></i> ${order.area} gektar
+                                    </div>
+                                </div>
+                                ${actionBtn}
+                            </div>
+                        </div>
+                    `;
+                    container.appendChild(div);
+                });
+            });
+    }
+
+    // --- DRONE SELECTION LOGIC ---
+    var selectionMode = ''; // 'mission' or 'connect'
+
+    function openDroneSelectModal(orderId, serviceType, mode) {
+        currentOrderId = orderId;
+        currentOrderService = serviceType;
+        selectionMode = mode;
+
+        // Buyurtma koordinatalarini olish (birinchi nuqta)
+        fetch(`${API_URL}/orders`)
+            .then(res => res.json())
+            .then(orders => {
+                const order = orders.find(o => o.id === orderId);
+                if(order && order.coordinates && order.coordinates.length > 0) {
+                    // Leaflet coordinates are {lat, lng}
+                    targetCoordinates = order.coordinates[0];
+                }
+            });
+
+        fetch(`${API_URL}/drones`)
+            .then(res => res.json())
+            .then(drones => {
+                availableDrones = drones;
+                const selector = document.getElementById('drone-selector');
+                selector.innerHTML = '<option value="">-- Dronni tanlang --</option>';
+
+                drones.forEach(drone => {
+                    if(drone.status === 'active') {
+                        const aiText = drone.has_ai ? '(AI Bor)' : '(AI Yo\'q)';
+                        selector.innerHTML += `<option value="${drone.id}">${drone.name} ${drone.model} ${aiText}</option>`;
+                    }
+                });
+
+                new bootstrap.Modal(document.getElementById('selectDroneModal')).show();
+            });
+    }
+
+    function confirmDroneSelection() {
+        const droneId = document.getElementById('drone-selector').value;
+        const errorBox = document.getElementById('drone-error');
+        errorBox.classList.add('d-none');
+
+        if(!droneId) {
+            errorBox.innerText = "Iltimos, dronni tanlang!";
+            errorBox.classList.remove('d-none');
+            return;
+        }
+
+        const selectedDrone = availableDrones.find(d => d.id == droneId);
+
+        if (currentOrderService === 'analysis' && !selectedDrone.has_ai) {
+            errorBox.innerHTML = `<strong>Xatolik!</strong> Tanlangan dron (${selectedDrone.name}) AI moduliga ega emas.`;
+            errorBox.classList.remove('d-none');
+            return;
+        }
+
+        activeDroneId = droneId;
+        bootstrap.Modal.getInstance(document.getElementById('selectDroneModal')).hide();
+
+        if(selectionMode === 'mission') {
+            startMissionTracking(selectedDrone);
+        } else {
+            connectDrone(selectedDrone);
+        }
+    }
+
+    // --- REAL MISSION TRACKING ---
+    function startMissionTracking(drone) {
+        document.getElementById('tasks-container').style.display = 'none';
+        document.getElementById('mission-monitor').style.display = 'flex';
+
+        // Har 1 soniyada dron joylashuvini tekshiramiz
+        missionInterval = setInterval(() => {
+            fetch(`${API_URL}/telemetry/${drone.id}`)
+                .then(res => res.json())
+                .then(data => {
+                    if(data.status === 'offline') {
+                        document.getElementById('distance-display').innerText = "Dron aloqada emas!";
+                        return;
+                    }
+
+                    // Masofani hisoblash (Haversine formula)
+                    const dist = calculateDistance(data.lat, data.lng, targetCoordinates.lat, targetCoordinates.lng);
+                    document.getElementById('distance-display').innerText = Math.round(dist);
+
+                    // Progress bar (taxminiy, 1000m dan boshlanadi deb olamiz)
+                    let progress = 100 - (dist / 1000 * 100);
+                    if(progress < 0) progress = 0;
+                    if(progress > 100) progress = 100;
+                    document.getElementById('mission-progress').style.width = progress + '%';
+                    document.getElementById('mission-progress').innerText = Math.round(progress) + '%';
+
+                    // Agar masofa 50 metrdan kam bo'lsa -> YETIB BORDI
+                    if(dist < 50) {
+                        clearInterval(missionInterval);
+                        alert("Dron manzilga yetib bordi!");
+
+                        fetch(`${API_URL}/orders/${currentOrderId}/status`, {
+                            method: 'PUT',
+                            headers: { 'Content-Type': 'application/json' },
+                            body: JSON.stringify({ status: 'arrived' })
+                        }).then(() => {
+                            window.location.reload();
+                        });
+                    }
+                });
+        }, 1000);
+    }
+
+    function calculateDistance(lat1, lon1, lat2, lon2) {
+        const R = 6371e3; // metres
+        const φ1 = lat1 * Math.PI/180;
+        const φ2 = lat2 * Math.PI/180;
+        const Δφ = (lat2-lat1) * Math.PI/180;
+        const Δλ = (lon2-lon1) * Math.PI/180;
+
+        const a = Math.sin(Δφ/2) * Math.sin(Δφ/2) +
+                Math.cos(φ1) * Math.cos(φ2) *
+                Math.sin(Δλ/2) * Math.sin(Δλ/2);
+        const c = 2 * Math.atan2(Math.sqrt(a), Math.sqrt(1-a));
+
+        return R * c;
+    }
+
+    function connectDrone(drone) {
+        document.getElementById('drone-control').style.display = 'flex';
+        document.getElementById('tasks-container').style.display = 'none';
+        document.getElementById('active-drone-name').innerText = drone.name;
+        window.scrollTo(0, 0);
+
+        var log = document.getElementById('ai-analysis-log');
+        log.innerHTML = '';
+
+        log.innerHTML += `<p class="text-white">> ${drone.name} bilan aloqa o'rnatilmoqda...</p>`;
+
+        setTimeout(() => {
+            log.innerHTML += `<p class="text-success">> Aloqa o'rnatildi. Signal: 100%</p>`;
+            log.innerHTML += `<p class="text-warning">> Tizim tekshiruvi...</p>`;
+        }, 1000);
+
+        if (drone.has_ai) {
+            setTimeout(() => {
+                log.innerHTML += `<p class="text-white">> AI Moduli qidirilmoqda...</p>`;
+                document.getElementById('ai-status-indicator').innerText = "DETECTED";
+                document.getElementById('ai-status-indicator').className = "text-success";
+            }, 2000);
+
+            setTimeout(() => {
+                log.innerHTML += `<p class="text-success fw-bold">> AI MODULI: FAOL (AgroAI v2.0)</p>`;
+                log.innerHTML += `<p class="text-white">> Avtomatik tahlil boshlandi...</p>`;
+                startAIAnalysis();
+            }, 3000);
+        } else {
+            setTimeout(() => {
+                log.innerHTML += `<p class="text-danger">> AI Moduli topilmadi.</p>`;
+                document.getElementById('ai-status-indicator').innerText = "NOT FOUND";
+                document.getElementById('ai-status-indicator').className = "text-danger";
+
+                if(currentOrderService !== 'analysis') {
+                    log.innerHTML += `<p class="text-success">> ${currentOrderService} rejimi faollashtirildi.</p>`;
+                    log.innerHTML += `<p class="text-muted">> Vazifa bajarilmoqda...</p>`;
+                    setTimeout(() => {
+                         document.getElementById('complete-btn').disabled = false;
+                         log.innerHTML += `<p class="text-success fw-bold">> VAZIFA YAKUNLANDI.</p>`;
+                    }, 3000);
+                }
+            }, 2000);
+        }
+    }
+
+    function startAIAnalysis() {
+        fetch(`${API_URL}/ai/analyze`, {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ drone_id: activeDroneId })
+        })
+        .then(response => response.json())
+        .then(data => {
+            var log = document.getElementById('ai-analysis-log');
+
+            if(data.error) {
+                log.innerHTML += `<p class="text-danger">> XATOLIK: ${data.error}</p>`;
+                log.innerHTML += `<p class="text-warning">> Iltimos, Dron Simulyatorini ishga tushiring!</p>`;
+                return;
+            }
+
+            analysisResult = data;
+
+            setTimeout(() => log.innerHTML += `<p class="text-info">> Tuproq namligi o'lchanmoqda: ${data.soil_moisture}</p>`, 1000);
+            setTimeout(() => log.innerHTML += `<p class="text-info">> Azot miqdori aniqlanmoqda: ${data.nitrogen_level}</p>`, 2500);
+            setTimeout(() => {
+                log.innerHTML += `<p class="text-success fw-bold">> TAHLIL YAKUNLANDI.</p>`;
+                log.innerHTML += `<p class="text-white">> Tavsiya: ${data.recommendation}</p>`;
+                log.innerHTML += `<p class="text-muted">> Hisobot tayyor. Yuborish uchun tugmani bosing.</p>`;
+                document.getElementById('complete-btn').disabled = false;
+            }, 4000);
+        })
+        .catch(err => {
+            var log = document.getElementById('ai-analysis-log');
+            log.innerHTML += `<p class="text-danger">> SERVER BILAN ALOQA YO'Q.</p>`;
+        });
+    }
+
+    function completeTask() {
+        var reportText = "Vazifa muvaffaqiyatli bajarildi.";
+        if (analysisResult) {
+            reportText = `Tuproq namligi: ${analysisResult.soil_moisture}, Azot: ${analysisResult.nitrogen_level}. Tavsiya: ${analysisResult.recommendation}`;
+        }
+
+        fetch(`${API_URL}/orders/${currentOrderId}/status`, {
+            method: 'PUT',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({
+                status: 'completed',
+                report: reportText
+            })
+        })
+        .then(() => {
+            alert("Vazifa yakunlandi. Hisobot yuborildi.");
+            window.location.reload();
+        });
+    }
+
+    loadTasks();
+</script>
+</body>
+</html>

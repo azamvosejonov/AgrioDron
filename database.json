@@ -1,0 +1,66 @@
+{
+    "orders": [
+        {
+            "id": 1767974134,
+            "fullname": "Azam ",
+            "phone": "+998770262741",
+            "service": "analysis",
+            "area": "117.78",
+            "price": "17,667,450",
+            "coordinates": [
+                [
+                    {
+                        "lat": 41.308780929957,
+                        "lng": 69.20811653137208
+                    },
+                    {
+                        "lat": 41.303107073588464,
+                        "lng": 69.2227077484131
+                    },
+                    {
+                        "lat": 41.31174661292877,
+                        "lng": 69.22768592834474
+                    },
+                    {
+                        "lat": 41.31471216099218,
+                        "lng": 69.21395301818849
+                    }
+                ]
+            ],
+            "status": "completed",
+            "created_at": "2026-01-09 15:55:34",
+            "report": "Tuproq namligi: 45%, Azot: Low. Tavsiya: 50kg/ga Ammiakli selitra"
+        }
+    ],
+    "users": [
+        {
+            "id": 1767971839,
+            "fullname": "Azam Azam",
+            "phone": "+998770262740",
+            "password": "azam_770",
+            "role": "admin"
+        },
+        {
+            "id": 1767974104,
+            "fullname": "Azam ",
+            "phone": "+998770262741",
+            "password": "azam_770",
+            "role": "farmer"
+        },
+        {
+            "id": 1767975048,
+            "fullname": "Azam",
+            "phone": "+998770262742",
+            "password": "azam_770",
+            "role": "operator"
+        }
+    ],
+    "drones": [],
+    "settings": {
+        "price_analysis": 150000,
+        "price_spraying": 100000,
+        "price_monitoring": 50000,
+        "subscription_price": 500000,
+        "subscription_active": true
+    }
+}

@@ -1,0 +1,267 @@
+<!DOCTYPE html>
+<html lang="uz">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>AgroDron - Kelajak Qishloq Xo'jaligi</title>
+
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css">
+    <link rel="stylesheet" href="https://unpkg.com/leaflet@1.7.1/dist/leaflet.css" />
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/leaflet.draw/1.0.4/leaflet.draw.css"/>
+    <link rel="stylesheet" href="css/style.css">
+</head>
+<body>
+
+<!-- Navbar -->
+<nav class="navbar navbar-expand-lg navbar-dark sticky-top">
+    <div class="container">
+        <a class="navbar-brand fw-bold fs-3" href="#"><i class="fas fa-drone"></i> AgroDron</a>
+        <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbarNav">
+            <span class="navbar-toggler-icon"></span>
+        </button>
+        <div class="collapse navbar-collapse" id="navbarNav">
+            <ul class="navbar-nav ms-auto align-items-center" id="nav-links">
+                <li class="nav-item"><a class="nav-link" href="#services">Xizmatlar</a></li>
+                <li class="nav-item"><a class="nav-link" href="#drones">Bizning Dronlar</a></li>
+                <li class="nav-item"><a class="nav-link" href="#pricing">Tariflar</a></li>
+                <li class="nav-item ms-2"><a class="btn btn-outline-light rounded-pill px-4" href="login.html">Kirish</a></li>
+            </ul>
+        </div>
+    </div>
+</nav>
+
+<!-- Hero Section -->
+<header class="hero-section">
+    <div class="hero-content container">
+        <h1>Hosildorlikni Osmon Qadar Oshiring</h1>
+        <p>Sun'iy intellekt va zamonaviy dron texnologiyalari yordamida qishloq xo'jaligini inqilob qilamiz.</p>
+        <a href="#order-section" class="btn btn-success btn-lg rounded-pill px-5 py-3 shadow-lg">Hoziroq Boshlash <i class="fas fa-arrow-right ms-2"></i></a>
+    </div>
+</header>
+
+<main>
+    <!-- Services Section -->
+    <section id="services" class="py-5">
+        <div class="container text-center">
+            <h2 class="section-title">Bizning Xizmatlar</h2>
+            <div class="row g-4 mt-3">
+                <div class="col-md-4">
+                    <div class="card hover-card h-100 p-4">
+                        <div class="text-success mb-3"><i class="fas fa-brain fa-3x"></i></div>
+                        <h4>AI Tahlil</h4>
+                        <p class="text-muted">Tuproq tarkibi va o'simliklar salomatligini sun'iy intellekt yordamida chuqur tahlil qilish.</p>
+                    </div>
+                </div>
+                <div class="col-md-4">
+                    <div class="card hover-card h-100 p-4">
+                        <div class="text-success mb-3"><i class="fas fa-spray-can fa-3x"></i></div>
+                        <h4>Aqlli Sepish</h4>
+                        <p class="text-muted">O'g'it va dori vositalarini dronlar yordamida aniq va tejamkor sepish xizmati.</p>
+                    </div>
+                </div>
+                <div class="col-md-4">
+                    <div class="card hover-card h-100 p-4">
+                        <div class="text-success mb-3"><i class="fas fa-video fa-3x"></i></div>
+                        <h4>Monitoring</h4>
+                        <p class="text-muted">Dalalarni 24/7 rejimida video kuzatuv va xavfsizlik monitoringi.</p>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </section>
+
+    <!-- Drones Fleet Section (Dynamic) -->
+    <section id="drones" class="py-5 bg-light">
+        <div class="container">
+            <div class="text-center">
+                <h2 class="section-title">Bizning Dronlar Parki</h2>
+                <p class="text-muted mb-5">Xizmat ko'rsatishda foydalaniladigan zamonaviy texnologiyalarimiz</p>
+            </div>
+            <div id="drones-display-list" class="row g-4 justify-content-center">
+                <!-- JS orqali to'ldiriladi -->
+                <div class="text-center">
+                    <div class="spinner-border text-success" role="status">
+                        <span class="visually-hidden">Yuklanmoqda...</span>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </section>
+
+    <!-- Pricing Section -->
+    <section id="pricing" class="py-5">
+        <div class="container">
+            <div class="text-center">
+                <h2 class="section-title">Xizmat Narxlari</h2>
+                <p class="text-muted mb-5">Hamyonbop va shaffof narxlar</p>
+            </div>
+            <div class="row g-4 justify-content-center" id="pricing-cards-container">
+                <div class="col-md-4">
+                    <div class="card pricing-card text-center h-100 shadow-sm">
+                        <div class="pricing-header">
+                            <h4>Monitoring</h4>
+                            <div class="price-value"><span id="price-display-monitoring">50,000</span> <small class="fs-6 text-muted">so'm/ga</small></div>
+                        </div>
+                        <div class="card-body">
+                            <ul class="list-unstyled lh-lg">
+                                <li><i class="fas fa-check text-success me-2"></i> Video kuzatuv</li>
+                                <li><i class="fas fa-check text-success me-2"></i> Xavfsizlik nazorati</li>
+                                <li><i class="fas fa-times text-danger me-2"></i> AI Tahlil</li>
+                            </ul>
+                            <a href="#order-section" class="btn btn-outline-success rounded-pill mt-3">Tanlash</a>
+                        </div>
+                    </div>
+                </div>
+                <div class="col-md-4">
+                    <div class="card pricing-card featured text-center h-100 shadow">
+                        <div class="bg-success text-white py-1"><small>ENG MASHHUR</small></div>
+                        <div class="pricing-header">
+                            <h4>AI Tahlil</h4>
+                            <div class="price-value"><span id="price-display-analysis">150,000</span> <small class="fs-6 text-muted">so'm/ga</small></div>
+                        </div>
+                        <div class="card-body">
+                            <ul class="list-unstyled lh-lg">
+                                <li><i class="fas fa-check text-success me-2"></i> Tuproq tahlili</li>
+                                <li><i class="fas fa-check text-success me-2"></i> O'simlik kasalliklari</li>
+                                <li><i class="fas fa-check text-success me-2"></i> PDF Hisobot</li>
+                            </ul>
+                            <a href="#order-section" class="btn btn-success rounded-pill mt-3">Tanlash</a>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Subscription Card (Dynamic) -->
+                <div class="col-md-4" id="subscription-card">
+                    <div class="card pricing-card text-center h-100 shadow-sm">
+                        <div class="pricing-header">
+                            <h4>Yillik Obuna</h4>
+                            <div class="price-value"><span id="price-display-subscription">500,000</span> <small class="fs-6 text-muted">so'm/yil</small></div>
+                        </div>
+                        <div class="card-body">
+                            <ul class="list-unstyled lh-lg" id="subscription-features-list">
+                                <!-- JS orqali to'ldiriladi -->
+                                <li><i class="fas fa-spinner fa-spin"></i> Yuklanmoqda...</li>
+                            </ul>
+                            <button class="btn btn-outline-success rounded-pill mt-3">Obuna bo'lish</button>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </section>
+
+    <!-- Order Section (Map) -->
+    <section id="order-section" class="py-5 bg-light">
+        <div class="container">
+            <div class="text-center mb-5">
+                <h2 class="section-title">Buyurtma Berish</h2>
+                <p>Xaritada hududni belgilang va hisoblang</p>
+            </div>
+            <div class="row g-4">
+                <div class="col-lg-8">
+                    <div id="map"></div>
+                </div>
+                <div class="col-lg-4">
+                    <div class="card shadow border-0 h-100">
+                        <div class="card-body p-4">
+                            <h4 class="mb-4">Hisoblagich</h4>
+                            <form id="order-form">
+                                <div class="mb-3">
+                                    <label class="form-label">Xizmat turi</label>
+                                    <select id="service-type" class="form-select form-select-lg" required>
+                                        <!-- JS orqali to'ldiriladi -->
+                                    </select>
+                                </div>
+                                <div class="d-flex justify-content-between mb-2">
+                                    <span>Maydon:</span>
+                                    <span class="fw-bold"><span id="area-size">0</span> ga</span>
+                                </div>
+                                <div class="d-flex justify-content-between mb-4">
+                                    <span class="h5">Jami:</span>
+                                    <span class="h5 text-success"><span id="total-price">0</span> so'm</span>
+                                </div>
+
+                                <div id="user-info-fields" class="mb-3">
+                                    <input type="text" id="fullname" class="form-control mb-2" placeholder="Ism Familiya" required>
+                                    <input type="tel" id="phone" class="form-control" placeholder="+99890..." required>
+                                </div>
+
+                                <button type="submit" class="btn btn-success w-100 btn-lg rounded-pill">Buyurtma Berish</button>
+                            </form>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </section>
+</main>
+
+<footer class="bg-dark text-white py-5">
+    <div class="container">
+        <div class="row">
+            <div class="col-md-4 mb-4">
+                <h4 class="text-success mb-3"><i class="fas fa-drone"></i> AgroDron</h4>
+                <p class="text-muted">Qishloq xo'jaligini raqamlashtirish va hosildorlikni oshirish bo'yicha ishonchli hamkoringiz.</p>
+            </div>
+            <div class="col-md-4 mb-4">
+                <h5>Tezkor Havolalar</h5>
+                <ul class="list-unstyled text-muted">
+                    <li><a href="#" class="text-decoration-none text-muted">Biz haqimizda</a></li>
+                    <li><a href="#services" class="text-decoration-none text-muted">Xizmatlar</a></li>
+                    <li><a href="#drones" class="text-decoration-none text-muted">Dronlar</a></li>
+                </ul>
+            </div>
+            <div class="col-md-4 mb-4">
+                <h5>Aloqa</h5>
+                <p class="text-muted"><i class="fas fa-phone me-2"></i> +998 90 123 45 67</p>
+                <p class="text-muted"><i class="fas fa-envelope me-2"></i> info@agrodron.uz</p>
+                <p class="text-muted"><i class="fas fa-map-marker-alt me-2"></i> Toshkent sh., IT Park</p>
+            </div>
+        </div>
+        <hr class="border-secondary">
+        <div class="text-center text-muted">
+            <small>&copy; 2023 AgroDron. Barcha huquqlar himoyalangan.</small>
+        </div>
+    </div>
+</footer>
+
+<script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/js/bootstrap.bundle.min.js"></script>
+<script src="https://unpkg.com/leaflet@1.7.1/dist/leaflet.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/leaflet.draw/1.0.4/leaflet.draw.js"></script>
+<script src="js/main.js"></script>
+
+<script>
+    // Auth Logic
+    const user = JSON.parse(localStorage.getItem('user'));
+    const navList = document.getElementById('nav-links');
+
+    if (user) {
+        navList.innerHTML = `
+            <li class="nav-item"><a class="nav-link" href="#services">Xizmatlar</a></li>
+            <li class="nav-item"><a class="nav-link" href="#drones">Bizning Dronlar</a></li>
+            <li class="nav-item"><a class="nav-link" href="#pricing">Tariflar</a></li>
+            <li class="nav-item dropdown ms-3">
+                <a class="nav-link dropdown-toggle btn btn-success text-white rounded-pill px-3" href="#" role="button" data-bs-toggle="dropdown">
+                    ${user.fullname}
+                </a>
+                <ul class="dropdown-menu dropdown-menu-end">
+                    <li><a class="dropdown-item" href="profile.html">Kabinet</a></li>
+                    <li><hr class="dropdown-divider"></li>
+                    <li><a class="dropdown-item text-danger" href="#" onclick="logout()">Chiqish</a></li>
+                </ul>
+            </li>
+        `;
+        document.getElementById('fullname').value = user.fullname;
+        document.getElementById('phone').value = user.phone;
+        document.getElementById('fullname').readOnly = true;
+        document.getElementById('phone').readOnly = true;
+    }
+
+    function logout() {
+        localStorage.removeItem('user');
+        window.location.reload();
+    }
+</script>
+</body>
+</html>

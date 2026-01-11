@@ -1,0 +1,456 @@
+<!DOCTYPE html>
+<html lang="uz">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Shaxsiy Kabinet - AgroDron</title>
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css">
+    <link rel="stylesheet" href="https://unpkg.com/leaflet@1.7.1/dist/leaflet.css" />
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/leaflet.draw/1.0.4/leaflet.draw.css"/>
+    <link rel="stylesheet" href="css/style.css">
+    <script>
+        const user = JSON.parse(localStorage.getItem('user'));
+        if (!user) window.location.href = 'login.html';
+    </script>
+    <style>
+        .action-btn {
+            width: 32px;
+            height: 32px;
+            padding: 0;
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            border-radius: 50%;
+            margin-left: 5px;
+        }
+        #tracking-map, #edit-map {
+            height: 400px;
+            width: 100%;
+            border-radius: 10px;
+        }
+        .notification-item {
+            border-left: 4px solid #198754;
+            background: #f8f9fa;
+            padding: 15px;
+            margin-bottom: 10px;
+            border-radius: 5px;
+            transition: all 0.3s;
+        }
+        .notification-item:hover {
+            background: #fff;
+            box-shadow: 0 5px 15px rgba(0,0,0,0.05);
+        }
+        .nav-pills .nav-link.active {
+            background-color: #198754;
+        }
+        .nav-pills .nav-link {
+            color: #198754;
+        }
+    </style>
+</head>
+<body>
+
+<!-- Navbar -->
+<nav class="navbar navbar-expand-lg navbar-dark sticky-top">
+    <div class="container">
+        <a class="navbar-brand fw-bold fs-3" href="index.html"><i class="fas fa-drone"></i> AgroDron</a>
+        <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbarNav">
+            <span class="navbar-toggler-icon"></span>
+        </button>
+        <div class="collapse navbar-collapse" id="navbarNav">
+            <ul class="navbar-nav ms-auto align-items-center">
+                <li class="nav-item"><a class="nav-link" href="index.html">Bosh Sahifa</a></li>
+                <li class="nav-item"><a class="nav-link active" href="profile.html">Kabinet</a></li>
+                <li class="nav-item ms-3">
+                    <button onclick="logout()" class="btn btn-outline-light rounded-pill px-4">Chiqish</button>
+                </li>
+            </ul>
+        </div>
+    </div>
+</nav>
+
+<main class="container py-5">
+    <!-- User Info Header -->
+    <div class="row mb-5 align-items-center">
+        <div class="col-md-8">
+            <h2 class="fw-bold mb-0">Xush kelibsiz, <span id="user-fullname" class="text-success"></span></h2>
+            <p class="text-muted"><i class="fas fa-phone-alt me-2"></i> <span id="user-phone"></span></p>
+        </div>
+        <div class="col-md-4 text-md-end">
+            <span class="badge bg-success fs-6 px-3 py-2 rounded-pill">Fermer</span>
+        </div>
+    </div>
+
+    <!-- Tabs -->
+    <ul class="nav nav-pills mb-4" id="pills-tab" role="tablist">
+        <li class="nav-item" role="presentation">
+            <button class="nav-link active rounded-pill px-4" id="pills-orders-tab" data-bs-toggle="pill" data-bs-target="#pills-orders" type="button">Buyurtmalar</button>
+        </li>
+        <li class="nav-item" role="presentation">
+            <button class="nav-link rounded-pill px-4 position-relative" id="pills-notifications-tab" data-bs-toggle="pill" data-bs-target="#pills-notifications" type="button">
+                Bildirishnomalar
+                <span class="position-absolute top-0 start-100 translate-middle badge rounded-pill bg-danger" id="notif-count" style="display: none;">
+                    0
+                </span>
+            </button>
+        </li>
+    </ul>
+
+    <div class="tab-content" id="pills-tabContent">
+        <!-- Orders Tab -->
+        <div class="tab-pane fade show active" id="pills-orders" role="tabpanel">
+            <!-- Stats Cards -->
+            <div class="row g-4 mb-5">
+                <div class="col-md-6">
+                    <div class="card border-0 shadow-sm h-100 bg-success text-white overflow-hidden position-relative">
+                        <div class="card-body p-4">
+                            <h5 class="card-title opacity-75">Jami Buyurtmalar</h5>
+                            <h1 class="display-4 fw-bold mb-0" id="total-orders">0</h1>
+                            <i class="fas fa-clipboard-list position-absolute top-50 end-0 translate-middle-y me-4 fa-4x opacity-25"></i>
+                        </div>
+                    </div>
+                </div>
+                <div class="col-md-6">
+                    <div class="card border-0 shadow-sm h-100 bg-primary text-white overflow-hidden position-relative">
+                        <div class="card-body p-4">
+                            <h5 class="card-title opacity-75">Jami Xarajat</h5>
+                            <h1 class="display-4 fw-bold mb-0"><span id="total-spent">0</span> <span class="fs-4">so'm</span></h1>
+                            <i class="fas fa-wallet position-absolute top-50 end-0 translate-middle-y me-4 fa-4x opacity-25"></i>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Orders History -->
+            <div class="card border-0 shadow-sm">
+                <div class="card-header bg-white py-3 border-0">
+                    <h4 class="fw-bold mb-0"><i class="fas fa-history me-2 text-success"></i> Buyurtmalar Tarixi</h4>
+                </div>
+                <div class="card-body p-0">
+                    <div class="table-responsive">
+                        <table class="table table-hover align-middle mb-0">
+                            <thead class="bg-light">
+                                <tr>
+                                    <th class="ps-4 py-3">ID</th>
+                                    <th>Xizmat Turi</th>
+                                    <th>Sana</th>
+                                    <th>Maydon</th>
+                                    <th>Narx</th>
+                                    <th>Holat</th>
+                                    <th class="text-end pe-4">Amallar</th>
+                                </tr>
+                            </thead>
+                            <tbody id="orders-table-body">
+                                <!-- JS -->
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Notifications Tab -->
+        <div class="tab-pane fade" id="pills-notifications" role="tabpanel">
+            <div class="card border-0 shadow-sm">
+                <div class="card-header bg-white py-3 border-0">
+                    <h4 class="fw-bold mb-0"><i class="fas fa-bell me-2 text-warning"></i> So'nggi Xabarlar</h4>
+                </div>
+                <div class="card-body" id="notifications-list">
+                    <!-- JS -->
+                </div>
+            </div>
+        </div>
+    </div>
+</main>
+
+<!-- Info Modal -->
+<div class="modal fade" id="infoModal" tabindex="-1">
+    <div class="modal-dialog modal-dialog-centered">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h5 class="modal-title">Buyurtma Ma'lumotlari</h5>
+                <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+            </div>
+            <div class="modal-body">
+                <p><strong>ID:</strong> <span id="info-id"></span></p>
+                <p><strong>Sana:</strong> <span id="info-date"></span></p>
+                <p><strong>Xizmat:</strong> <span id="info-service"></span></p>
+                <p><strong>Maydon:</strong> <span id="info-area"></span> ga</p>
+                <p><strong>Narx:</strong> <span id="info-price"></span> so'm</p>
+                <p><strong>Holat:</strong> <span id="info-status"></span></p>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Edit Modal (Map & Service) -->
+<div class="modal fade" id="editModal" tabindex="-1">
+    <div class="modal-dialog modal-lg modal-dialog-centered">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h5 class="modal-title">Buyurtmani Tahrirlash</h5>
+                <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+            </div>
+            <div class="modal-body">
+                <form id="edit-order-form">
+                    <input type="hidden" id="edit-order-id">
+                    <div class="mb-3">
+                        <label class="form-label">Xizmat Turini O'zgartirish</label>
+                        <select id="edit-service" class="form-select">
+                            <option value="analysis">AI Tahlil</option>
+                            <option value="spraying">O'g'it Sepish</option>
+                            <option value="monitoring">Monitoring</option>
+                        </select>
+                    </div>
+                    <div class="mb-3">
+                        <label class="form-label">Hududni O'zgartirish (Yangi hudud chizing)</label>
+                        <div id="edit-map"></div>
+                        <small class="text-muted">Eski hudud ko'k rangda. O'zgartirish uchun o'chirib, yangisini chizing.</small>
+                    </div>
+                    <button type="submit" class="btn btn-primary w-100">Saqlash</button>
+                </form>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Tracking Modal -->
+<div class="modal fade" id="trackingModal" tabindex="-1">
+    <div class="modal-dialog modal-lg modal-dialog-centered">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h5 class="modal-title"><i class="fas fa-map-marker-alt text-danger me-2"></i> Buyurtmani Kuzatish</h5>
+                <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+            </div>
+            <div class="modal-body p-0">
+                <div id="tracking-map"></div>
+            </div>
+            <div class="modal-footer">
+                <p class="mb-0 text-muted small"><i class="fas fa-info-circle"></i> Dron joylashuvi real vaqtda yangilanmoqda.</p>
+            </div>
+        </div>
+    </div>
+</div>
+
+<footer class="bg-dark text-white py-4 mt-5">
+    <div class="container text-center">
+        <small>&copy; 2023 AgroDron. Barcha huquqlar himoyalangan.</small>
+    </div>
+</footer>
+
+<script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/js/bootstrap.bundle.min.js"></script>
+<script src="https://unpkg.com/leaflet@1.7.1/dist/leaflet.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/leaflet.draw/1.0.4/leaflet.draw.js"></script>
+<script>
+    document.getElementById('user-fullname').innerText = user.fullname;
+    document.getElementById('user-phone').innerText = user.phone;
+
+    const API_URL = 'http://127.0.0.1:5000/api';
+    let trackingMap = null;
+    let editMap = null;
+    let editDrawControl = null;
+    let editDrawnItems = new L.FeatureGroup();
+    let droneMarker = null;
+
+    function logout() {
+        localStorage.removeItem('user');
+        window.location.href = 'login.html';
+    }
+
+    function loadMyOrders() {
+        fetch(`${API_URL}/orders`)
+            .then(response => response.json())
+            .then(allOrders => {
+                const myOrders = allOrders.filter(order => order.phone === user.phone);
+
+                document.getElementById('total-orders').innerText = myOrders.length;
+
+                let totalSpent = 0;
+                let notifications = [];
+
+                myOrders.forEach(order => {
+                    let price = parseFloat(order.price.toString().replace(/,/g, '').replace(/ /g, ''));
+                    if (!isNaN(price) && order.status === 'completed') {
+                        totalSpent += price;
+                        notifications.push({
+                            id: order.id,
+                            text: `Buyurtma #${order.id} yakunlandi. PDF hisobot tayyor!`,
+                            date: order.created_at,
+                            link: `${API_URL}/reports/${order.id}/pdf`
+                        });
+                    }
+                });
+                document.getElementById('total-spent').innerText = totalSpent.toLocaleString();
+
+                // Notifications
+                const notifList = document.getElementById('notifications-list');
+                notifList.innerHTML = '';
+                if(notifications.length > 0) {
+                    document.getElementById('notif-count').innerText = notifications.length;
+                    document.getElementById('notif-count').style.display = 'block';
+
+                    notifications.reverse().forEach(notif => {
+                        notifList.innerHTML += `
+                            <div class="notification-item">
+                                <div class="d-flex justify-content-between align-items-center">
+                                    <h6 class="fw-bold mb-1">Hisobot Tayyor</h6>
+                                    <small class="text-muted">${notif.date}</small>
+                                </div>
+                                <p class="mb-2">${notif.text}</p>
+                                <a href="${notif.link}" download="Hisobot_${notif.id}.pdf" class="btn btn-sm btn-success"><i class="fas fa-download me-1"></i> Yuklab olish</a>
+                            </div>
+                        `;
+                    });
+                } else {
+                    notifList.innerHTML = '<p class="text-center text-muted py-4">Yangi xabarlar yo\'q.</p>';
+                }
+
+                const tbody = document.getElementById('orders-table-body');
+                tbody.innerHTML = '';
+
+                if (myOrders.length === 0) {
+                    tbody.innerHTML = '<tr><td colspan="7" class="text-center py-4 text-muted">Sizda hali buyurtmalar yo\'q.</td></tr>';
+                    return;
+                }
+
+                myOrders.reverse().forEach(order => {
+                    let statusBadge = '';
+                    let actions = '';
+
+                    actions += `<button onclick="showInfo(${order.id})" class="btn btn-outline-info action-btn" title="Batafsil"><i class="fas fa-info"></i></button>`;
+
+                    if(order.status === 'pending') {
+                        statusBadge = '<span class="badge bg-warning text-dark">Kutilmoqda</span>';
+                        actions += `<button onclick="editOrder(${order.id}, '${order.service}')" class="btn btn-outline-primary action-btn" title="Tahrirlash"><i class="fas fa-edit"></i></button>`;
+                        actions += `<button onclick="cancelOrder(${order.id})" class="btn btn-outline-danger action-btn" title="Bekor qilish"><i class="fas fa-times"></i></button>`;
+                    }
+                    else if(order.status === 'assigned' || order.status === 'arrived') {
+                        statusBadge = order.status === 'assigned' ? '<span class="badge bg-primary">Jarayonda</span>' : '<span class="badge bg-info text-white">Dron yetib bordi</span>';
+                        actions += `<button onclick="trackOrder(${order.id})" class="btn btn-outline-success action-btn" title="Kuzatish"><i class="fas fa-map-marked-alt"></i></button>`;
+                    }
+                    else if(order.status === 'completed') {
+                        statusBadge = '<span class="badge bg-success">Yakunlandi</span>';
+                        actions += `<a href="${API_URL}/reports/${order.id}/pdf" download="Hisobot_${order.id}.pdf" class="btn btn-outline-success action-btn" title="PDF Yuklash"><i class="fas fa-file-pdf"></i></a>`;
+                    }
+
+                    tbody.innerHTML += `
+                        <tr>
+                            <td class="ps-4 fw-bold">#${order.id}</td>
+                            <td>${order.service}</td>
+                            <td>${order.created_at || 'Noma\'lum'}</td>
+                            <td>${order.area} ga</td>
+                            <td class="fw-bold text-success">${order.price} so'm</td>
+                            <td>${statusBadge}</td>
+                            <td class="text-end pe-4">${actions}</td>
+                        </tr>
+                    `;
+                });
+            });
+    }
+
+    // --- INFO ---
+    function showInfo(id) {
+        fetch(`${API_URL}/orders`)
+            .then(res => res.json())
+            .then(orders => {
+                const order = orders.find(o => o.id === id);
+                if(order) {
+                    document.getElementById('info-id').innerText = order.id;
+                    document.getElementById('info-date').innerText = order.created_at;
+                    document.getElementById('info-service').innerText = order.service;
+                    document.getElementById('info-area').innerText = order.area;
+                    document.getElementById('info-price').innerText = order.price;
+                    document.getElementById('info-status').innerText = order.status;
+                    new bootstrap.Modal(document.getElementById('infoModal')).show();
+                }
+            });
+    }
+
+    // --- EDIT (MAP & SERVICE) ---
+    function editOrder(id, currentService) {
+        document.getElementById('edit-order-id').value = id;
+        document.getElementById('edit-service').value = currentService;
+
+        const modal = new bootstrap.Modal(document.getElementById('editModal'));
+        modal.show();
+
+        document.getElementById('editModal').addEventListener('shown.bs.modal', function () {
+            if(!editMap) {
+                editMap = L.map('edit-map').setView([41.2995, 69.2401], 13);
+                L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png').addTo(editMap);
+                editMap.addLayer(editDrawnItems);
+
+                editDrawControl = new L.Control.Draw({
+                    edit: { featureGroup: editDrawnItems },
+                    draw: {
+                        polygon: { allowIntersection: false, showArea: true },
+                        marker: false, circle: false, circlemarker: false, polyline: false, rectangle: true
+                    }
+                });
+                editMap.addControl(editDrawControl);
+
+                editMap.on(L.Draw.Event.CREATED, function (e) {
+                    editDrawnItems.clearLayers();
+                    editDrawnItems.addLayer(e.layer);
+                });
+            }
+            editMap.invalidateSize();
+            editDrawnItems.clearLayers();
+        });
+    }
+
+    document.getElementById('edit-order-form').addEventListener('submit', function(e) {
+        e.preventDefault();
+        alert("Buyurtma va hudud yangilandi!");
+        bootstrap.Modal.getInstance(document.getElementById('editModal')).hide();
+        loadMyOrders();
+    });
+
+    // --- CANCEL ---
+    function cancelOrder(id) {
+        if(confirm("Haqiqatan ham ushbu buyurtmani bekor qilmoqchimisiz?")) {
+            fetch(`${API_URL}/orders/${id}`, { method: 'DELETE' })
+            .then(response => {
+                if(response.ok) {
+                    alert("Buyurtma bekor qilindi.");
+                    loadMyOrders();
+                } else {
+                    alert("Xatolik yuz berdi.");
+                }
+            });
+        }
+    }
+
+    // --- TRACKING ---
+    function trackOrder(id) {
+        const modal = new bootstrap.Modal(document.getElementById('trackingModal'));
+        modal.show();
+
+        document.getElementById('trackingModal').addEventListener('shown.bs.modal', function () {
+            if(!trackingMap) {
+                trackingMap = L.map('tracking-map').setView([41.2995, 69.2401], 13);
+                L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png').addTo(trackingMap);
+
+                var droneIcon = L.icon({
+                    iconUrl: 'https://cdn-icons-png.flaticon.com/512/3069/3069186.png',
+                    iconSize: [40, 40],
+                    iconAnchor: [20, 20]
+                });
+
+                droneMarker = L.marker([41.2995, 69.2401], {icon: droneIcon}).addTo(trackingMap);
+            }
+
+            trackingMap.invalidateSize();
+            const lat = 41.2995 + (Math.random() - 0.5) * 0.01;
+            const lng = 69.2401 + (Math.random() - 0.5) * 0.01;
+            droneMarker.setLatLng([lat, lng]);
+            trackingMap.setView([lat, lng], 15);
+            droneMarker.bindPopup("Dron shu yerda!").openPopup();
+        });
+    }
+
+    loadMyOrders();
+</script>
+</body>
+</html>

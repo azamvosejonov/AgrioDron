@@ -1,0 +1,8 @@
+flask
+flask-cors
+fpdf
+requests
+dronekit
+pyserial
+opencv-python
+numpy
